@@ -24,9 +24,11 @@ import {
   type BoardConfig,
   CONFIG_FILE,
   DEFAULT_CONFIG,
+  DEFAULT_POMODORO,
   editorName,
   editorUrl,
   ensureBoardUuid,
+  type PomodoroConfig,
   readConfig,
   writeConfig,
 } from '../fs/config';
@@ -406,6 +408,7 @@ export function useBoard() {
     boardUuid: computed(() => config.value?.uuid ?? ''),
     configReady: computed(() => config.value !== null),
     companionEnabled: computed(() => config.value?.companion ?? false),
+    pomodoro: computed(() => config.value?.pomodoro ?? DEFAULT_POMODORO),
     background,
     cardUrl: (card: Pick<Card, 'name'>) =>
       config.value ? editorUrl(config.value, card) : undefined,
@@ -518,6 +521,24 @@ export function useBoard() {
       // The switcher lists boards by path, so the registry has to learn the new one too.
       const id = activeId.value;
       if (id && (await noteBoardPath(id, path))) await refreshBoards();
+      return true;
+    },
+
+    async savePomodoro(next: PomodoroConfig): Promise<boolean> {
+      const loaded = config.value;
+      if (!root.value || locked.value || !loaded) return false;
+
+      const focus = Math.max(1, Math.round(next.focus));
+      const breakMinutes = Math.max(1, Math.round(next.break));
+      if (!Number.isFinite(focus) || !Number.isFinite(breakMinutes)) return false;
+      if (loaded.pomodoro.focus === focus && loaded.pomodoro.break === breakMinutes) return true;
+
+      const previous = { ...loaded.pomodoro };
+      loaded.pomodoro = { focus, break: breakMinutes };
+      if (!(await saveConfig())) {
+        loaded.pomodoro = previous;
+        return false;
+      }
       return true;
     },
 

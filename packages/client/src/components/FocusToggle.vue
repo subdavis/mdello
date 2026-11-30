@@ -4,7 +4,6 @@ defineProps<{ active: boolean; label: string; title?: string }>();
 
 <template>
   <button type="button" class="focus-toggle" :class="{ 'is-on': active }" :aria-pressed="active" :title="title">
-    <span class="focus-toggle-dot" aria-hidden="true" />
     {{ label }}
   </button>
 </template>

@@ -8,6 +8,15 @@ export interface Label {
   color: string;
 }
 
+export interface PomodoroConfig {
+  /** Focus session length in minutes. */
+  focus: number;
+  /** Break length in minutes. */
+  break: number;
+}
+
+export const DEFAULT_POMODORO: PomodoroConfig = { focus: 25, break: 5 };
+
 export interface BoardConfig {
   /** Stable board identity, independent from its current filesystem path. */
   uuid: string;
@@ -22,6 +31,8 @@ export interface BoardConfig {
   /** Freeform context included when the companion dispatches a card to the orchestrator. */
   description: string;
   labels: Label[];
+  /** Pomodoro focus and break durations in minutes. */
+  pomodoro: PomodoroConfig;
 }
 
 const DEFAULT_EDITOR = 'vscode://file{path}';
@@ -34,10 +45,16 @@ export const DEFAULT_CONFIG: BoardConfig = {
   companion: false,
   description: '',
   labels: [],
+  pomodoro: { ...DEFAULT_POMODORO },
 };
 
 export function createBoardConfig(overrides: Partial<BoardConfig> = {}): BoardConfig {
-  return { ...DEFAULT_CONFIG, uuid: crypto.randomUUID(), ...overrides };
+  return {
+    ...DEFAULT_CONFIG,
+    uuid: crypto.randomUUID(),
+    ...overrides,
+    pomodoro: { ...DEFAULT_POMODORO, ...overrides.pomodoro },
+  };
 }
 
 /** Mirrors ensureCardUuid: boards predating board identity are adopted on first read. */
@@ -75,6 +92,8 @@ const HEADER = `# mdello board config — written by the app, safe to hand-edit.
 #
 # labels  Tag colours. They live here so they travel with the board instead of
 #         being stuck in one browser's local storage.
+#
+# pomodoro  Focus and break timer lengths in minutes (defaults: 25 and 5).
 `;
 
 function readColumns(value: unknown): string[] {
@@ -100,6 +119,21 @@ function readLabels(value: unknown): Label[] {
     .map(({ name, color }) => ({ name, color }));
 }
 
+function readMinutes(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  const rounded = Math.round(value);
+  return rounded >= 1 ? rounded : fallback;
+}
+
+function readPomodoro(value: unknown): PomodoroConfig {
+  if (!value || typeof value !== 'object') return { ...DEFAULT_POMODORO };
+  const record = value as Record<string, unknown>;
+  return {
+    focus: readMinutes(record.focus, DEFAULT_POMODORO.focus),
+    break: readMinutes(record.break, DEFAULT_POMODORO.break),
+  };
+}
+
 /** Missing or corrupt config is not an error: fall back to defaults. */
 export async function readConfig(root: FileSystemDirectoryHandle): Promise<BoardConfig> {
   let raw: unknown = null;
@@ -107,7 +141,7 @@ export async function readConfig(root: FileSystemDirectoryHandle): Promise<Board
     const handle = await root.getFileHandle(CONFIG_FILE);
     raw = load(await (await handle.getFile()).text());
   } catch {
-    return { ...DEFAULT_CONFIG };
+    return { ...DEFAULT_CONFIG, pomodoro: { ...DEFAULT_POMODORO } };
   }
 
   const data = (raw ?? {}) as Record<string, unknown>;
@@ -119,6 +153,7 @@ export async function readConfig(root: FileSystemDirectoryHandle): Promise<Board
     companion: data.companion === true,
     description: typeof data.description === 'string' ? data.description.trim() : '',
     labels: readLabels(data.labels),
+    pomodoro: readPomodoro(data.pomodoro),
   };
 }
 

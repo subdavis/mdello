@@ -100,6 +100,20 @@ test('reads and writes board description', async () => {
   assert.equal((await readConfig(root)).description, 'Work stuff\nfor SCA');
 });
 
+test('reads and writes pomodoro durations with safe fallbacks', async () => {
+  const root = new MemoryDirectoryHandle('board');
+  root.file('mdello.yml', 'path: /tmp/board\n');
+  const config = await readConfig(root);
+  assert.deepEqual(config.pomodoro, { focus: 25, break: 5 });
+
+  config.pomodoro = { focus: 45, break: 10 };
+  await writeConfig(root, config);
+  assert.deepEqual((await readConfig(root)).pomodoro, { focus: 45, break: 10 });
+
+  root.file('mdello.yml', 'pomodoro:\n  focus: 0\n  break: -3\n');
+  assert.deepEqual((await readConfig(root)).pomodoro, { focus: 25, break: 5 });
+});
+
 test('migrates folder columns into config and root card frontmatter', async () => {
   const root = new MemoryDirectoryHandle('board');
   root.file('mdello.yml', 'path: /tmp/board\n');

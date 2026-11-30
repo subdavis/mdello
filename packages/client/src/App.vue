@@ -1,19 +1,29 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue';
 import Board from './components/Board.vue';
 import BoardSwitcher from './components/BoardSwitcher.vue';
 import CompanionStatus from './components/CompanionStatus.vue';
 import FocusToggle from './components/FocusToggle.vue';
+import Overlay from './components/Overlay.vue';
 import SettingsDialog from './components/SettingsDialog.vue';
 import Toast from './components/Toast.vue';
 import { useBoard } from './composables/useBoard';
 import { useFocus } from './composables/useFocus';
 import { isMarkdownFile, useMarkdownImport } from './composables/useMarkdownImport';
+import { usePomodoro } from './composables/usePomodoro';
 import { showToast } from './composables/useToast';
 
 const board = useBoard();
 const focus = useFocus();
 const markdownImport = useMarkdownImport();
+const pomodoro = usePomodoro();
+const pomodoroDismissButton = ref<HTMLButtonElement | null>(null);
+
+watch(pomodoro.completedMode, async (completed) => {
+  if (!completed) return;
+  await nextTick();
+  pomodoroDismissButton.value?.focus();
+});
 
 const addingColumn = ref(false);
 const draftColumn = ref('');
@@ -135,6 +145,17 @@ onBeforeUnmount(() => {
       {{ board.rootPath.value || board.boardName.value }}
     </button>
     <span class="spacer" />
+    <span
+      v-if="pomodoro.running.value"
+      class="topbar-pomodoro"
+      :class="`is-${pomodoro.mode.value}`"
+      role="timer"
+      aria-live="off"
+    >
+      <span class="topbar-pomodoro-dot" aria-hidden="true" />
+      <span>{{ pomodoro.mode.value === 'focus' ? 'Timer' : 'Break' }}</span>
+      <span class="topbar-pomodoro-time">{{ pomodoro.formattedRemaining.value }}</span>
+    </span>
     <template v-if="board.access.value.state === 'ready' && !board.locked.value">
       <button type="button" title="Search cards (Ctrl+F)" @click="openSearch">Search</button>
       <form v-if="addingColumn" class="add-column-form" @submit.prevent="submitColumn">
@@ -208,6 +229,35 @@ onBeforeUnmount(() => {
   <BoardSwitcher v-if="switching" @close="switching = false" />
 
   <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />
+
+  <Overlay
+    v-if="pomodoro.completedMode.value"
+    panel-class="pomodoro-complete"
+    :label="pomodoro.completedMode.value === 'focus' ? 'Focus complete' : 'Break complete'"
+    place="center"
+    @escape="pomodoro.dismiss()"
+  >
+    <h2>
+      {{ pomodoro.completedMode.value === 'focus' ? 'Focus complete!' : 'Break complete!' }}
+    </h2>
+    <p class="pomodoro-complete-message">
+      {{
+        pomodoro.completedMode.value === 'focus'
+          ? `${pomodoro.completedMinutes.value}-minute focus session finished.`
+          : `${pomodoro.completedMinutes.value}-minute break finished.`
+      }}
+    </p>
+    <div class="pomodoro-complete-actions">
+      <button
+        ref="pomodoroDismissButton"
+        type="button"
+        class="primary"
+        @click="pomodoro.dismiss()"
+      >
+        Dismiss
+      </button>
+    </div>
+  </Overlay>
 
   <Toast />
 </template>

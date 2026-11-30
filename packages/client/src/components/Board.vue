@@ -9,6 +9,7 @@ import CardModal from './CardModal.vue';
 import CardTile from './Card.vue';
 import Column from './Column.vue';
 import Overlay from './Overlay.vue';
+import PomodoroModule from './PomodoroModule.vue';
 import SearchSidebar from './SearchSidebar.vue';
 
 const props = defineProps<{ searchOpen: boolean; searchFocusRequest: number }>();
@@ -230,20 +231,24 @@ function onArchiveDragover(event: DragEvent): void {
         @merge-hover="onMergeHover"
       />
   
-      <section class="column archive-column">
-        <div
-          ref="archiveDropzone"
-          class="archive-dropzone"
-          :class="{ 'is-over': archiveOver, 'is-warping': archiveWarping }"
-          @dragover="onArchiveDragover"
-        >
-          <span class="archive-vortex" aria-hidden="true" />
-          <span v-if="archiveBlocked" class="archive-label">
-            🚫 Archive Blocked<small>Clear triage first</small>
-          </span>
-          <span v-else class="archive-label">Archive</span>
-        </div>
-      </section>
+      <div class="board-rail">
+        <section class="column archive-column">
+          <div
+            ref="archiveDropzone"
+            class="archive-dropzone"
+            :class="{ 'is-over': archiveOver, 'is-warping': archiveWarping }"
+            @dragover="onArchiveDragover"
+          >
+            <span class="archive-vortex" aria-hidden="true" />
+            <span v-if="archiveBlocked" class="archive-label">
+              🚫 Archive Blocked<small>Clear triage first</small>
+            </span>
+            <span v-else class="archive-label">Archive</span>
+          </div>
+        </section>
+
+        <PomodoroModule />
+      </div>
   
       <CardModal v-if="openCard" :card="openCard" @close="openCard = null" />
       <Overlay

@@ -16,6 +16,49 @@
   flex: 1;
 }
 
+.topbar-pomodoro {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: var(--font-sm);
+  white-space: nowrap;
+}
+
+.topbar-pomodoro.is-focus {
+  background: var(--warning-bg);
+  border-color: var(--warning-line);
+  color: var(--warning-text);
+}
+
+.topbar-pomodoro.is-break {
+  background: var(--success-bg);
+  border-color: var(--success-line);
+  color: var(--success-text);
+}
+
+.topbar-pomodoro-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.topbar-pomodoro.is-focus .topbar-pomodoro-dot {
+  background: var(--warning-dot);
+}
+
+.topbar-pomodoro.is-break .topbar-pomodoro-dot {
+  background: var(--success-dot);
+}
+
+.topbar-pomodoro-time {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
 .board-switch {
   border-color: transparent;
   background: transparent;

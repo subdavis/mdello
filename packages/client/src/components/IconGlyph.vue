@@ -35,6 +35,11 @@ defineProps<{ name: string }>();
       <path d="M1 6V1H6M10 1H15V6M15 10V15H10M6 15H1V10" />
       <circle cx="8" cy="8" r="1.5" class="icon-glyph-fill" />
     </template>
+    <template v-else-if="name === 'sliders'">
+      <path d="M2 4h12M2 12h12" />
+      <circle cx="6" cy="4" r="1.75" class="icon-glyph-fill" />
+      <circle cx="10" cy="12" r="1.75" class="icon-glyph-fill" />
+    </template>
     <template v-else-if="name === 'status-closed'">
       <circle cx="8" cy="8" r="8" class="icon-glyph-fill" />
       <path d="M4 8h8" class="icon-glyph-contrast" />
