@@ -43,6 +43,7 @@ const SIDEBAR_WIDTH_KEY = 'mdello.cardSidebarWidth';
 const MIN_SIDEBAR_WIDTH = 140;
 const DEFAULT_SIDEBAR_WIDTH = 300;
 const MIN_BODY_WIDTH = 200;
+const DEFAULT_VISIBLE_REFERENCES = 6;
 
 function storedModalWidth(): number {
   const stored = Number(localStorage.getItem(MODAL_WIDTH_KEY));
@@ -91,8 +92,17 @@ const hasSidebar = computed(
     outline.value.length > 0,
 );
 const rendered = computed(() => renderMarkdown(props.card.body || '_No description_'));
+const showAllReferences = ref(false);
+const visibleReferences = computed(() =>
+  showAllReferences.value
+    ? props.card.references
+    : props.card.references.slice(0, DEFAULT_VISIBLE_REFERENCES),
+);
+const hiddenReferenceCount = computed(() =>
+  Math.max(0, props.card.references.length - visibleReferences.value.length),
+);
 const enrichedReferences = computed(() =>
-  props.card.references.map((reference) => ({
+  visibleReferences.value.map((reference) => ({
     ...reference,
     github: githubLinksByUrl.value.get(reference.url),
     jira: jiraLinksByUrl.value.get(reference.url),
@@ -129,18 +139,22 @@ function isJiraEnrichment(
 }
 
 watch(
+  () => props.card.id,
+  () => {
+    showAllReferences.value = false;
+  },
+);
+
+watch(
   [
     githubEnabled,
     linkEnrichment,
     jiraEnabled,
-    () => props.card.references.map((reference) => reference.url).join('\n'),
+    () => visibleReferences.value.map((reference) => reference.url).join('\n'),
   ],
   () => {
     closeLinkStream();
-    githubLinks.value = [];
-    jiraLinks.value = [];
-    enrichedAt.value = undefined;
-    const urls = props.card.references
+    const urls = visibleReferences.value
       .filter(
         (reference) =>
           (githubEnabled.value &&
@@ -150,6 +164,10 @@ watch(
           (jiraEnabled.value && linkEnrichment.value && reference.kind === 'jira'),
       )
       .map((reference) => reference.url);
+    const urlSet = new Set(urls);
+    githubLinks.value = githubLinks.value.filter((link) => urlSet.has(link.url));
+    jiraLinks.value = jiraLinks.value.filter((link) => urlSet.has(link.url));
+    if (urls.length === 0) enrichedAt.value = undefined;
     closeLinkStream = subscribeUrlEnrichments(urls, (enrichments) => {
       githubLinks.value = enrichments.filter(isGitHubEnrichment);
       jiraLinks.value = enrichments.filter(isJiraEnrichment);
@@ -577,6 +595,15 @@ function onEscape(): void {
                       <span class="ref-label">{{ reference.label }}</span>
                     </a>
                   </template>
+                  <button
+                    v-if="card.references.length > DEFAULT_VISIBLE_REFERENCES"
+                    type="button"
+                    class="ref-toggle"
+                    :aria-expanded="showAllReferences"
+                    @click="showAllReferences = !showAllReferences"
+                  >
+                    {{ showAllReferences ? 'Show less' : `Show ${hiddenReferenceCount} more` }}
+                  </button>
                 </div>
               </dd>
             </template>

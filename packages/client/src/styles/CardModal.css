@@ -415,6 +415,21 @@
   gap: var(--space-1);
 }
 
+.ref-toggle {
+  align-self: flex-start;
+  padding: var(--space-1) 0 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: var(--font-xs);
+  text-align: left;
+}
+
+.ref-toggle:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+
 .ref {
   display: grid;
   grid-template-columns: var(--font-lg) minmax(0, 1fr);

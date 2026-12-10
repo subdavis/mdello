@@ -246,12 +246,137 @@ test('backfill refuses to run while a companion holds the port', async () => {
   }
 });
 
+test('associations queries all bindings or filters by card from the running companion', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'mdello-cli-'));
+  const dataFile = join(root, 'companion.jsonl');
+  const configFile = join(root, 'companion.json');
+  const cardAPath = join(root, 'board', 'card-one.md');
+  const cardBPath = join(root, 'board', 'card-two.md');
+  await writeFile(
+    dataFile,
+    [
+      {
+        boardUuid: 'board-a',
+        cardUuid: 'uuid-a',
+        cardPath: cardAPath,
+        harness: 'pi',
+        sessionId: 'session-older',
+        status: 'closed',
+        updatedAt: '2026-01-01T00:00:00Z',
+      },
+      {
+        boardUuid: 'board-a',
+        cardUuid: 'uuid-a',
+        cardPath: cardAPath,
+        harness: 'claude',
+        sessionId: 'session-newer',
+        status: 'running',
+        updatedAt: '2026-01-02T00:00:00Z',
+      },
+      {
+        boardUuid: 'board-a',
+        cardUuid: 'uuid-b',
+        cardPath: cardBPath,
+        harness: 'pi',
+        sessionId: 'session-b',
+        status: 'idle',
+        updatedAt: '2026-01-03T00:00:00Z',
+      },
+    ]
+      .map((entry) => JSON.stringify(entry))
+      .join('\n'),
+  );
+  const companion = await createCompanionServer({ port: 0, dataFile, configFile });
+  try {
+    const env = {
+      ...environment(dataFile, configFile),
+      MDELLO_COMPANION_PORT: new URL(companion.url).port,
+    };
+
+    const all = await run(process.execPath, ['--experimental-strip-types', cli, 'associations'], {
+      env,
+    });
+    const allParsed = JSON.parse(all.stdout) as Array<Record<string, unknown>>;
+    assert.equal(allParsed.length, 3);
+
+    // Query by card path returns all sessions for that card, newest first, with status & updatedAt
+    const byPath = await run(
+      process.execPath,
+      ['--experimental-strip-types', cli, 'associations', cardAPath],
+      { env },
+    );
+    const byPathParsed = JSON.parse(byPath.stdout) as Array<Record<string, unknown>>;
+    assert.deepEqual(
+      byPathParsed.map(({ sessionId, status, updatedAt }) => ({ sessionId, status, updatedAt })),
+      [
+        { sessionId: 'session-newer', status: 'running', updatedAt: '2026-01-02T00:00:00Z' },
+        { sessionId: 'session-older', status: 'closed', updatedAt: '2026-01-01T00:00:00Z' },
+      ],
+    );
+
+    // Query by card UUID and by filename stem
+    const byUuid = await run(
+      process.execPath,
+      ['--experimental-strip-types', cli, 'associations', 'uuid-b'],
+      { env },
+    );
+    assert.deepEqual(
+      (JSON.parse(byUuid.stdout) as Array<{ sessionId: string }>).map((a) => a.sessionId),
+      ['session-b'],
+    );
+
+    const byName = await run(
+      process.execPath,
+      ['--experimental-strip-types', cli, 'associations', 'card-two'],
+      { env },
+    );
+    assert.deepEqual(
+      (JSON.parse(byName.stdout) as Array<{ sessionId: string }>).map((a) => a.sessionId),
+      ['session-b'],
+    );
+
+    // Unknown card returns an empty JSON array
+    const missing = await run(
+      process.execPath,
+      ['--experimental-strip-types', cli, 'associations', 'nonexistent'],
+      { env },
+    );
+    assert.deepEqual(JSON.parse(missing.stdout), []);
+
+    // Extra arguments are a usage error
+    const usage = await runFailure(['associations', 'uuid-a', 'extra'], env);
+    assert.equal(usage.code, 1);
+    assert.match(usage.stderr, /Usage: mdello-companion associations \[card\]/);
+  } finally {
+    await companion.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('associations fails cleanly when the companion is not reachable', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'mdello-cli-'));
+  try {
+    const failure = await runFailure(
+      ['associations'],
+      environment(join(root, 'companion.jsonl'), join(root, 'companion.json')),
+    );
+    assert.equal(failure.code, 1);
+    assert.match(
+      failure.stderr,
+      /Failed to reach companion at http:\/\/127\.0\.0\.1:1\/associations/,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('help lists every command and configuration variable', async () => {
   for (const flag of ['help', '-h', '--help']) {
     const { stdout } = await run(process.execPath, ['--experimental-strip-types', cli, flag], {
       env: process.env,
     });
     assert.match(stdout, /^ {2}serve {2,}Start the sidecar/m);
+    assert.match(stdout, /^ {2}associations \[card\] {2,}Query card-to-agent associations/m);
     assert.match(stdout, /^ {2}backfill \[claude\|opencode\|pi\] {2,}Rebuild associations/m);
     assert.match(stdout, /^ {2}uninstall \[macos\|pi\|opencode\|claude\] {2,}Remove/m);
     assert.match(stdout, /^ {2}MDELLO_COMPANION_PORT {2,}Listen port \(51618\)$/m);

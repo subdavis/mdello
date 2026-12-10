@@ -4,7 +4,6 @@
   "type": "module",
   "bin": "./src/cli.ts",
   "scripts": {
-    "start": "node --experimental-strip-types src/cli.ts",
     "test": "node --experimental-strip-types --test",
     "typecheck": "tsc --noEmit"
   },

@@ -11,7 +11,7 @@
     "build:pi-extension": "yarn workspace @mdello/pi-extension build",
     "build:opencode-extension": "yarn workspace @mdello/opencode-extension build",
     "build": "yarn build:client && yarn build:pi-extension && yarn build:opencode-extension",
-    "companion": "yarn workspace mdello-companion start",
+    "companion": "node --experimental-strip-types packages/companion/src/cli.ts",
     "format": "biome check --write .",
     "herdr:sync": "node herdr/sync.mjs",
     "herdr:watch": "node herdr/sync.mjs --watch",

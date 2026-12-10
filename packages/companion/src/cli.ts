@@ -1,7 +1,7 @@
 #!/usr/bin/env -S node --experimental-strip-types
 
 import { homedir } from 'node:os';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import {
   BACKFILL_HARNESSES,
   BACKFILL_SOURCES,
@@ -19,6 +19,7 @@ import {
   uninstallIntegrations,
 } from './install.ts';
 import {
+  type Association,
   createCompanionServer,
   DEFAULT_DATA_FILE,
   DEFAULT_PORT,
@@ -62,6 +63,10 @@ function helpText(): string {
     ...columns([
       ['serve', 'Start the sidecar and receive harness hooks (default command)'],
       ['status', 'List tracked boards and their event counts'],
+      [
+        'associations [card]',
+        'Query card-to-agent associations from the running companion as JSON',
+      ],
       ['triage', 'Run configured triage sources and report each item and card'],
       [`backfill [${harnessList}]`, 'Rebuild associations from stored sessions, then exit'],
       ['purge', 'Clear association history (alias: reset)'],
@@ -100,7 +105,48 @@ function harnessArgument(value: string | undefined): string[] | null {
   return isBackfillHarness(value) ? [value] : null;
 }
 
+function matchesCard(association: Association, card: string): boolean {
+  if (association.cardUuid === card) return true;
+  if (association.cardPath === resolve(card)) return true;
+  if (!card.includes('/') && !card.includes('\\')) {
+    return (
+      basename(association.cardPath) === card || basename(association.cardPath, '.md') === card
+    );
+  }
+  return false;
+}
+
 switch (command) {
+  case 'associations': {
+    const card = process.argv[3];
+    if (process.argv[4]) {
+      fail('associations [card]');
+      break;
+    }
+    const url = `http://127.0.0.1:${port}/associations`;
+    let response: Response;
+    try {
+      response = await fetch(url);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`Failed to reach companion at ${url}: ${message}`);
+      process.exitCode = 1;
+      break;
+    }
+    if (!response.ok) {
+      console.error(`Companion returned ${response.status}: ${await response.text()}`);
+      process.exitCode = 1;
+      break;
+    }
+    const associations = (await response.json()) as Association[];
+    const result = card
+      ? associations
+          .filter((association) => matchesCard(association, card))
+          .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      : associations;
+    console.log(JSON.stringify(result, null, 2));
+    break;
+  }
   case 'triage': {
     if (process.argv[3]) {
       fail('triage');

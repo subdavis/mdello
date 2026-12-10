@@ -24,15 +24,18 @@ Herdr never updates the clones. `upstream/` holds the shipped files they were cl
 
 ```sh
 H=~/.config/herdr-app
+VER=$(herdr-app --version | cut -d' ' -f2)
 # 1. Merge upstream changes into the mod (conflicts get markers)
-git merge-file mods/my-agents/main.js upstream/agents/main.js $H/mods/agents/main.js
+git merge-file mods/my-agents/agents.js upstream/sheet-side/agents.js $H/mods/sheet-side/agents.js
 # 2. Rebuild the layout: shipped main with the agents block pointed at my-agents
-jq '(.. | objects | select(.content?.mod=="agents") | .content.mod) = "my-agents"
-    | .cloned_from = {name: "main", version: "<new version>"}' $H/layouts/main.json > layouts/my-main.json
+jq --arg v "$VER" '(.. | objects | select(.id? == "agents" and .content?.mod == "sheet-side") | .content) = {mod: "my-agents"}
+    | .cloned_from = {name: "main", version: $v}' $H/layouts/main.json > layouts/my-main.json
 # 3. Refresh the base snapshot
-cp $H/mods/agents/{main.js,mod.json} upstream/agents/ && cp $H/layouts/main.json upstream/
-herdr-app --version | cut -d' ' -f2 > upstream/VERSION
+cp $H/mods/sheet-side/{agents.js,main.js,sidebar.js,mod.json} upstream/sheet-side/ && cp $H/layouts/main.json upstream/
+printf '%s\n' "$VER" > upstream/VERSION
 yarn herdr:sync && herdr-app check $H/mods/my-agents
 ```
 
-The sort popup in `main.js` opens `mod: "my-agents"`, not `"agents"`. Keep that through merges.
+`main.js` is a thin agents-only wrapper derived from `sheet-side/main.js` and `sheet-side/sidebar.js`;
+diff those against `upstream/sheet-side/` if the sidebar shell changes. The sort popup delegates
+directly to the shipped `agents` mod.
