@@ -261,7 +261,7 @@ const STARTER_CARDS: Array<{
       'Teach the agent the layout with the mdello skill:',
       '',
       '```bash',
-      'npx skills add https://github.com/subdavis/mdello/blob/main/skills/mdello-board',
+      'npx skills add https://github.com/brandonadavis/mdello/blob/main/skills/mdello-board',
       '```',
       '',
       'Then ask it things like "what is on my board?" or "add a card for the release notes".',

@@ -13,7 +13,7 @@ Trello-style board that reads and writes plain markdown files on your local disk
 - Designed to share your tasks with AI agents via the filesystem without MCP, tools, or auth needed.
 - 🍻 Pronounced like the beer
 
-**Try it out at https://subdavis.github.io/mdello/**
+**Try it out at https://brandonadavis.github.io/mdello/**
 
 ## User Guide
 
@@ -37,7 +37,7 @@ Basic usage:
 The purpose of the filesystem-based approach is to give AI agents complete access to your board without any external tools, MCP, or auth. It's just files! You can tell your agent about your board with a simple skill.
 
 ```bash
-npx skills add https://github.com/subdavis/mdello/blob/main/skills/mdello-board
+npx skills add https://github.com/brandonadavis/mdello/blob/main/skills/mdello-board
 ```
 
 ### Board layout
@@ -76,7 +76,7 @@ npx skills add https://github.com/subdavis/mdello/blob/main/skills/mdello-board
 The optional companion integration runs a local HTTP server and tracks agent sessions that associate with your cards. It provides live session indicators on the board and preserves historical session data. Associations are many-to-many between cards and sessions. With dozens of sessions flying around per day, I find this bookkeeping incredibly useful. YMMV.
 
 ```bash
-git clone git@github.com:subdavis/mdello.git
+git clone git@github.com:brandonadavis/mdello.git
 cd mdello
 yarn install
 yarn build

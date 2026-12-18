@@ -115,7 +115,7 @@ stdout/stderr logs go to the state directory. It then writes absolute executable
 the launchd plist without copying the shell `PATH`, restarts the service, and removes `~/.mdello`
 when empty. Missing executables are allowed; a configured terminal without them is unavailable.
 
-`companion.json` holds `boards`, `autofocus`, link-enrichment settings, and user-edited settings. `webOrigin` is the HTTP(S) origin allowed to call browser-facing routes and defaults to `https://subdavis.github.io`; configure an origin only, without an application path. Loopback browser origins remain allowed for local development. Saving board registrations or autofocus preserves every other setting.
+`companion.json` holds `boards`, `autofocus`, link-enrichment settings, and user-edited settings. `webOrigin` is the HTTP(S) origin allowed to call browser-facing routes and defaults to `https://brandonadavis.github.io`; configure an origin only, without an application path. Loopback browser origins remain allowed for local development. Saving board registrations or autofocus preserves every other setting.
 
 ```json
 {
@@ -142,7 +142,7 @@ Jira browse links use optional `server`, or else the `server` from jira-cli's co
 ```json
 {
   "extensions": {
-    "github-assignment": { "schedule": "* * * * *", "reviewRepositories": ["SonarSource/sonarcloud-webapp"], "ignoreRepositories": ["subdavis/*"], "boardUuid": "…" },
+    "github-assignment": { "schedule": "* * * * *", "reviewRepositories": ["SonarSource/sonarcloud-webapp"], "ignoreRepositories": ["brandonadavis/*"], "boardUuid": "…" },
     "jira-assignment": { "schedule": "* * * * *", "boardUuid": "…" }
   }
 }

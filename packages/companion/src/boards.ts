@@ -35,7 +35,7 @@ export function readTerminals(config: Pick<CompanionConfig, 'terminals'>): Termi
   return [...new Set(known)];
 }
 
-export const DEFAULT_WEB_ORIGIN = 'https://subdavis.github.io';
+export const DEFAULT_WEB_ORIGIN = 'https://brandonadavis.github.io';
 
 export interface ResolvedCard {
   boardUuid: string;

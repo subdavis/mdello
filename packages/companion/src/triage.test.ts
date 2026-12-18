@@ -82,8 +82,8 @@ test('one GraphQL search keeps direct requests and other requests only in approv
 });
 
 test('ignored repository globs override direct requests and included repository globs', async () => {
-  const personal = { ...PR, url: 'https://github.com/subdavis/my-repo/pull/1' };
-  const personalTeam = { ...PR, url: 'https://github.com/subdavis/another/pull/2' };
+  const personal = { ...PR, url: 'https://github.com/brandonadavis/my-repo/pull/1' };
+  const personalTeam = { ...PR, url: 'https://github.com/brandonadavis/another/pull/2' };
   const approved = { ...PR, url: 'https://github.com/SonarSource/sonarcloud-webapp/pull/3' };
   const items = await fetchReviewRequests(
     'gh',
@@ -91,14 +91,14 @@ test('ignored repository globs override direct requests and included repository 
     async () => ({
       stdout: JSON.stringify(
         searchResult([
-          review(personal, 'user', 'subdavis/my-repo'),
-          review(personalTeam, 'team', 'subdavis/another'),
+          review(personal, 'user', 'brandonadavis/my-repo'),
+          review(personalTeam, 'team', 'brandonadavis/another'),
           review(approved, 'team', 'SonarSource/sonarcloud-webapp'),
         ]),
       ),
     }),
-    ['subdavis/*', 'SonarSource/sonarcloud-*'],
-    ['SubDavis/*'],
+    ['brandonadavis/*', 'SonarSource/sonarcloud-*'],
+    ['BrandonADavis/*'],
   );
   assert.deepEqual(
     items.map((item) => item.body.split('\n')[0]),
@@ -289,7 +289,7 @@ test('runExtension skips unknown boards and missing executables', async () => {
     {
       boardUuid: 'b1',
       reviewRepositories: ['SonarSource/sonarcloud-*'],
-      ignoreRepositories: ['subdavis/*'],
+      ignoreRepositories: ['brandonadavis/*'],
     },
     {
       boards,
@@ -301,9 +301,9 @@ test('runExtension skips unknown boards and missing executables', async () => {
           stdout: JSON.stringify(
             searchResult([
               review(
-                { ...PR, url: 'https://github.com/subdavis/test/pull/1' },
+                { ...PR, url: 'https://github.com/brandonadavis/test/pull/1' },
                 'user',
-                'subdavis/test',
+                'brandonadavis/test',
               ),
             ]),
           ),

@@ -795,10 +795,13 @@ test('publishes a harness hook payload to the whole session', async () => {
     assert.equal(preflight.headers.get('access-control-allow-origin'), null);
     const allowed = await fetch(`${companion.url}/associations`, {
       method: 'OPTIONS',
-      headers: { Origin: 'https://subdavis.github.io' },
+      headers: { Origin: 'https://brandonadavis.github.io' },
     });
     assert.equal(allowed.status, 204);
-    assert.equal(allowed.headers.get('access-control-allow-origin'), 'https://subdavis.github.io');
+    assert.equal(
+      allowed.headers.get('access-control-allow-origin'),
+      'https://brandonadavis.github.io',
+    );
     assert.equal(allowed.headers.get('vary'), 'Origin');
   } finally {
     await companion.close();
@@ -1018,8 +1021,8 @@ test('rejects browser headers and non-loopback hosts on local hook routes', asyn
 
   try {
     for (const headers of [
-      { Origin: 'https://subdavis.github.io' },
-      { Referer: 'https://subdavis.github.io/mdello/' },
+      { Origin: 'https://brandonadavis.github.io' },
+      { Referer: 'https://brandonadavis.github.io/mdello/' },
       { 'Sec-Fetch-Site': 'cross-site' },
     ]) {
       const response = await fetch(`${companion.url}/hooks/claude`, {
